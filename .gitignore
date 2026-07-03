@@ -1,0 +1,14 @@
+# Environment
+.env
+
+# Dependencies
+node_modules/
+
+# IDE
+.idea/
+
+# Build
+dist/
+
+# Logs
+*.log

@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  password  String
+  createdAt DateTime   @default(now())
+  workflows Workflow[]
+}
+
+model Workflow {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  name        String
+  description String?
+  // Tree of steps, see backend/src/engine/steps.js for the shape
+  steps       Json
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  runs        Run[]
+  schedules   Schedule[]
+}
+
+model Run {
+  id          String    @id @default(uuid())
+  workflowId  String
+  workflow    Workflow  @relation(fields: [workflowId], references: [id])
+  status      String    @default("queued") // queued | running | success | failed
+  trigger     String    @default("manual") // manual | schedule
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  logs        Json      @default("[]")
+  result      Json?
+  error       String?
+  artifacts   Artifact[]
+  createdAt   DateTime  @default(now())
+}
+
+model Artifact {
+  id        String   @id @default(uuid())
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id])
+  type      String   // screenshot | download
+  filename  String
+  path      String
+  createdAt DateTime @default(now())
+}
+
+model Schedule {
+  id         String    @id @default(uuid())
+  workflowId String
+  workflow   Workflow  @relation(fields: [workflowId], references: [id])
+  cron       String    // standard cron expression
+  timezone   String    @default("UTC")
+  enabled    Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+}
